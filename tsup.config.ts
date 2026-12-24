@@ -7,13 +7,15 @@ export default defineConfig([
             index: "src/index.ts",
         },
         format: ["cjs", "esm"],
-        dts: true,
+        // RPGoria is an internal detail: its code and its types are included in the package.
+        dts: { resolve: [/^@drincs\/rpgoria/] },
+        noExternal: [/^@drincs\/rpgoria/],
         treeshake: true,
         clean: false,
         minify: true,
         bundle: true,
         skipNodeModulesBundle: false,
-        external: ["@drincs/pixi-vn", "pixi.js"],
+        external: [/^@drincs\/pixi-vn/, /^@drincs\/nqtr/, "pixi.js"],
         outExtension({ format }) {
             return {
                 js: format === "esm" ? ".mjs" : ".cjs",
