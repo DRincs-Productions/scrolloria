@@ -5,11 +5,14 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
     plugins: [react(), vitePluginPixivn({ testing: true })],
+    build: { target: "es2022" },
     resolve: {
         alias: {
             "@drincs/scrolloria": resolve(__dirname, "../src/index.ts"),
             // needed for the library's internal "@/" imports (e.g. "@/functions/...")
             "@": resolve(__dirname, "../src"),
         },
+        // The library and the game must use the same registries.
+        dedupe: ["@drincs/pixi-vn", "@drincs/nqtr"],
     },
 });
