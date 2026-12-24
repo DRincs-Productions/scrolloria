@@ -1,4 +1,5 @@
 ---
+
 name: scrolloria
 description: Use @drincs/scrolloria to move the player and the NPCs left and right in side-scrolling Pixi'VN + NQTR games - setup, levels, movement, NPC routines, camera and parallax layers, events and saves.
 ---
@@ -25,9 +26,7 @@ RegisteredScrollCharacters.add(new ScrollCharacter("mc", { x: 60 }), new ScrollC
 scrolloria.layers.create("sky", { parallax: 0 });
 scrolloria.layers.create("hills", { parallax: 0.5 });
 const people = scrolloria.layers.create("people", { type: "characters" });
-people.addChild(
-    new ScrollCharacterSprite({ characterId: "mc", defaultSpritesheet: "mc", y: 160 }),
-);
+people.addChild(new ScrollCharacterSprite({ characterId: "mc", defaultSpritesheet: "mc", y: 160 }));
 ```
 
 - Every room where someone walks needs a level.

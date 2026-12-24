@@ -21,9 +21,7 @@ RegisteredScrollCharacters.add(new ScrollCharacter("mc", { x: 60 }));
 
 scrolloria.layers.create("hills", { parallax: 0.5 });
 const people = scrolloria.layers.create("people", { type: "characters" });
-people.addChild(
-    new ScrollCharacterSprite({ characterId: "mc", defaultSpritesheet: "mc", y: 160 }),
-);
+people.addChild(new ScrollCharacterSprite({ characterId: "mc", defaultSpritesheet: "mc", y: 160 }));
 
 movement.bindKeyboard("mc");
 await movement.moveTo("mc", 400);
