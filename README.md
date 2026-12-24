@@ -1,25 +1,43 @@
-# Pixi’VN Library Template (tsup + Vitest)
+# Scrolloria
 
-This is a template repository for creating visual novel libraries using PixiJS, bundled with `tsup` and tested with `Vitest`. It provides a basic structure to get you started quickly with your own Pixi’VN library.
+Move the player and the NPCs left and right, in the side-scrolling games made with
+[Pixi’VN](https://pixi-vn.com) and NQTR.
 
-## Features
+- Keyboard, click to move, teleports and walls.
+- NPCs that follow the NQTR **routines**.
+- A **camera** that follows a character, with **parallax** layers.
+- Everything is in the Pixi’VN **saves**.
 
-- TypeScript support for type safety and modern JavaScript features.
-- Bundling with `tsup` for efficient and optimized builds.
-- Testing with `Vitest` for reliable and maintainable code.
-- Pre-configured scripts for building and testing your library.
-- Post-build script to replace Pixi.js imports with Pixi’VN compatible imports.
-- Ready-to-use `package.json` with essential dependencies and configurations.
-- Example source files to demonstrate library structure and usage.
-- GitHub Actions workflow for automated testing on push and pull requests.
-- ESLint configuration for maintaining code quality and consistency.
-- Prettier configuration for consistent code formatting.
-- .gitignore file to exclude unnecessary files from version control.
-
-## How build
-
-To build the library, run the following command:
+There is no jump: the characters always walk on the ground.
 
 ```bash
+npm install @drincs/scrolloria @drincs/nqtr @drincs/pixi-vn
+```
+
+```ts
+await scrolloria.init({ player: "mc" });
+scrolloria.levels.register("street", { width: 1280, entrances: { default: 60 } });
+RegisteredScrollCharacters.add(new ScrollCharacter("mc", { x: 60 }));
+
+scrolloria.layers.create("hills", { parallax: 0.5 });
+const people = scrolloria.layers.create("people", { type: "characters" });
+people.addChild(
+    new ScrollCharacterSprite({ characterId: "mc", defaultSpritesheet: "mc", y: 160 }),
+);
+
+movement.bindKeyboard("mc");
+await movement.moveTo("mc", 400);
+```
+
+## Development
+
+RPGoria is included in the package at build time, so it is a development dependency. Until it is on npm, it is read
+from `../rpgoria`:
+
+```bash
+cd ../rpgoria && bun install && bun run build
+cd ../scrolloria && bun install --force # copies the new build of RPGoria
+bun run test
 bun run build
+bun run playground:dev
 ```
