@@ -1,7 +1,7 @@
 ---
 
 name: scrolloria
-description: Use @drincs/scrolloria to move the player and the NPCs left and right in side-scrolling Pixi'VN + NQTR games - setup, levels, movement, NPC routines, camera and parallax layers, events and saves.
+description: Use @drincs/scrolloria to move the player and the NPCs left and right in side-scrolling Pixi'VN + NQTR games - setup, levels, movement, buttons, NPC routines and behaviors, interaction, doors, room transitions, camera and parallax layers, events and saves.
 ---
 
 # Scrolloria
@@ -38,13 +38,22 @@ people.addChild(new ScrollCharacterSprite({ characterId: "mc", defaultSpriteshee
 ## Movement
 
 ```ts
-const release = movement.bindKeyboard("mc"); // arrows, A and D, Shift to run
+const controls = movement.createControls("mc");
+controls.press("left"); // on keydown
+controls.release("left"); // on keyup
+controls.setRunning(true);
+controls.releaseAll(); // on blur
+
 movement.setDirection("mc", "left"); // "right", "stop"
 const { status } = await movement.moveTo("emma", 400); // reached, reached_nearest, unreachable, cancelled
+await movement.approach("mc", "emma"); // near her, even if she walks
 await movement.teleport("mc", { x: 40, roomId: "park" });
 movement.lock(); // during a dialogue
 movement.unlock();
 ```
+
+The library has no key bindings: the game listens to the keyboard, the gamepad or the touch.
+`moveTo(id, x, { marker })` shows a component at the destination: add it, hidden, to a layer with `saved: false`.
 
 Characters pass through each other, unless both are `solid`.
 
@@ -60,14 +69,38 @@ new ScrollCommitment("emma_walk", "emma", {
 Register it in `RegisteredCommitments` and in the `routine` of its room. A command of the game suspends the route:
 resume it with `scrolloria.routine.continue(id)`.
 
+`wander: true`, or `{ radius, pause }` with the radius in pixels, in `scroll`: at the end of the route the NPC walks
+around freely.
+
+Behaviors, saved and independent from the routine: `scrolloria.behavior.follow(id, targetId, { distance, movement,
+betweenRooms })`, `wander(id, { radius, pause })`, `stop(id)`.
+
+## Interaction, doors and rooms
+
+```ts
+const target = scrolloria.interaction.start(); // on the action button: it stops the NPC and turns it
+if (target?.kind === "character") {
+    await target.commitment?.run(props);
+    scrolloria.interaction.end(target.characterId); // always, or the NPC stays still
+} else {
+    await target?.activity.run(props);
+}
+
+// A NQTR activity with a place: add it to RegisteredActivities and to the `activities` of its room.
+new ScrollActivity("to_park", () => scrolloria.changeRoom("park", { onLeave: fadeOut, onEnter: fadeIn }), {
+    scroll: { x: 1268, width: 12 }, // trigger: "interact" for a sign
+});
+addMovementHandler({ event: "activityEntered", handler: ({ activity }) => void activity.run(props) });
+```
+
 ## Camera
 
 It follows the player inside the limits of the level. `camera.follow(id)` changes the character; setting `camera.x`
-stops following. Position in the level of a click: `camera.x + event.getLocalPosition(stage).x`.
+stops following. Position in the level of a click: `camera.toLevel(event.getLocalPosition(stage).x)`.
+`scrolloria.characters.getAt(x)` says who is there.
 
 ## Events
 
 `addMovementHandler({ event, actor, characterId, once, handler })`, with `positionChanged` (`from` and `to` are
 numbers), `movementStart`, `movementEnd`, `facingChanged`, `movementBlocked`, `characterEncounter`,
-`moveToCompleted`, `teleported`. To change room at the end of a level, set `navigator.currentRoom` in
-`positionChanged`.
+`moveToCompleted`, `teleported`, `activityEntered`, `targetReached`.

@@ -2,11 +2,10 @@ import { navigator, timeTracker } from "@drincs/nqtr";
 import { canvas, Game, ImageSprite } from "@drincs/pixi-vn";
 import {
     addMovementHandler,
-    camera,
-    movement,
     ScrollCharacterSprite,
     scrolloria,
 } from "@drincs/scrolloria";
+import { bindKeyboard, bindPointer } from "./input";
 import { CHARACTERS, LEVEL_WIDTH } from "./world";
 
 /** The height of the ground the characters walk on. */
@@ -47,6 +46,16 @@ export async function createScene() {
         ground.addChild(await image("tree", x, FLOOR - 6, "park"));
     }
 
+    ground.addChild(await image("sign", 112, FLOOR - 4, "street"));
+
+    // The destination of the clicks. It is temporary, so it is not saved.
+    const markers = scrolloria.layers.create("markers", { saved: false });
+    const marker = new ImageSprite({ anchor: { x: 0.5, y: 0.5 }, visible: false }, "marker");
+    marker.label = "destination";
+    marker.y = FLOOR;
+    markers.addChild(marker);
+    await marker.load();
+
     const people = scrolloria.layers.create("people", { type: "characters" });
     // The player is the last one, in front of the others.
     for (const characterId of [...CHARACTERS].reverse()) {
@@ -66,17 +75,10 @@ function showRoom() {
 export function startGame(log: (message: string) => void) {
     canvas.app.ticker.add(showRoom);
 
+    // Scrolloria says that the player has reached an activity, the game runs it.
     addMovementHandler({
-        event: "positionChanged",
-        actor: "player",
-        handler: ({ from, to }) => {
-            const room = navigator.currentRoomId;
-            if (room === "street" && to > from && to > LEVEL_WIDTH.street - 12) {
-                navigator.currentRoom = "park";
-            } else if (room === "park" && to < from && to < 12) {
-                navigator.currentRoom = "street";
-            }
-        },
+        event: "activityEntered",
+        handler: ({ activity }) => void activity.run({}),
     });
     addMovementHandler({
         event: "characterEncounter",
@@ -89,13 +91,8 @@ export function startGame(log: (message: string) => void) {
         handler: ({ result }) => log(`moveTo: ${result.status}`),
     });
 
-    movement.bindKeyboard("mc");
-    const { stage } = canvas.app;
-    stage.eventMode = "static";
-    stage.hitArea = canvas.app.screen;
-    stage.on("pointerdown", (event) => {
-        void movement.moveTo("mc", camera.x + event.getLocalPosition(stage).x);
-    });
+    bindKeyboard();
+    bindPointer();
 }
 
 export function advanceTime(hours: number) {

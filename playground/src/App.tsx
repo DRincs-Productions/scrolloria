@@ -31,7 +31,10 @@ export default function App({ subscribe }: Props) {
     return (
         <aside className="panel">
             <h1>Scrolloria playground</h1>
-            <p>Arrows or A and D to walk, Shift to run, click to go somewhere.</p>
+            <p>
+                Arrows or A and D to walk, Shift to run, Space to talk. Click to go somewhere, or on
+                a character to talk to it.
+            </p>
             <p>Walk beyond the right side of the street to reach the park.</p>
 
             <h2>
@@ -83,6 +86,17 @@ export default function App({ subscribe }: Props) {
                     {id}
                 </button>
             ))}
+
+            <h2>Behaviors</h2>
+            <button type="button" onClick={() => scrolloria.behavior.follow("emma", "mc", { movement: "run" })}>
+                Emma chases you
+            </button>
+            <button type="button" onClick={() => scrolloria.behavior.stop("emma")}>
+                Emma stops
+            </button>
+            <button type="button" onClick={() => scrolloria.behavior.follow("liam", "mc", { betweenRooms: true })}>
+                Liam follows you
+            </button>
 
             <h2>Save</h2>
             <button type="button" onClick={save}>

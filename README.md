@@ -3,8 +3,10 @@
 Move the player and the NPCs left and right, in the side-scrolling games made with
 [Pixi’VN](https://pixi-vn.com) and NQTR.
 
-- Keyboard, click to move, teleports and walls.
-- NPCs that follow the NQTR **routines**.
+- Movement from any device, click to move, teleports and walls.
+- NPCs that follow the NQTR **routines**, or that follow someone and wander.
+- **Interaction** with the NPCs and with the NQTR activities placed in the level.
+- Room changes with your own effects.
 - A **camera** that follows a character, with **parallax** layers.
 - Everything is in the Pixi’VN **saves**.
 
@@ -23,7 +25,7 @@ scrolloria.layers.create("hills", { parallax: 0.5 });
 const people = scrolloria.layers.create("people", { type: "characters" });
 people.addChild(new ScrollCharacterSprite({ characterId: "mc", defaultSpritesheet: "mc", y: 160 }));
 
-movement.bindKeyboard("mc");
+const controls = movement.createControls("mc"); // connect your buttons: controls.press("left")...
 await movement.moveTo("mc", 400);
 ```
 

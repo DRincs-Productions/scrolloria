@@ -1,6 +1,7 @@
 import {
     LocationBaseModel,
     MapBaseModel,
+    RegisteredActivities,
     RegisteredCommitments,
     RegisteredLocations,
     RegisteredMaps,
@@ -11,13 +12,16 @@ import {
 import { Assets, CharacterBaseModel, RegisteredCharacters } from "@drincs/pixi-vn";
 import {
     RegisteredScrollCharacters,
+    ScrollActivity,
     ScrollCharacter,
     ScrollCommitment,
     scrolloria,
 } from "@drincs/scrolloria";
+import { talk } from "./dialogue";
+import { goTo } from "./transitions";
 
-export const CHARACTERS = ["mc", "emma", "liam"];
-export const IMAGES = ["sky", "hills-far", "hills-near", "ground", "crate", "tree"];
+export const CHARACTERS = ["mc", "emma", "liam", "nora"];
+export const IMAGES = ["sky", "hills-far", "hills-near", "ground", "crate", "tree", "sign", "marker"];
 export const LEVEL_WIDTH = { street: 1280, park: 640 };
 
 /** What exists in the game: it must be registered before loading a save. */
@@ -34,28 +38,53 @@ export function registerWorld() {
         new CharacterBaseModel("mc", { name: "Alex" }),
         new CharacterBaseModel("emma", { name: "Emma" }),
         new CharacterBaseModel("liam", { name: "Liam" }),
+        new CharacterBaseModel("nora", { name: "Nora" }),
     );
 
     const emmaWalk = new ScrollCommitment("emma_walk", "emma", {
         timeSlot: { from: 8, to: 12 },
+        onRun: () => talk("Emma", "At 12 I go to the park."),
         scroll: { x: 240, path: [{ x: 620, wait: 2 }], loop: true },
     });
     const emmaPark = new ScrollCommitment("emma_park", "emma", {
         timeSlot: { from: 12, to: 20 },
+        onRun: () => talk("Emma", "What a nice park!"),
         scroll: { spawn: 20, x: 320, facing: "left" },
     });
     const liamStill = new ScrollCommitment("liam_still", "liam", {
+        onRun: async () => {
+            await talk("Liam", "Let's explore together! Talk to me again when you are tired.");
+            scrolloria.behavior.follow("liam", "mc", { betweenRooms: true });
+        },
         scroll: { x: 760, facing: "left" },
     });
-    RegisteredCommitments.add(emmaWalk, emmaPark, liamStill);
+    const noraPark = new ScrollCommitment("nora_park", "nora", {
+        onRun: () => talk("Nora", "I lost my keys somewhere in this park..."),
+        scroll: { x: 480, wander: { radius: 70, pause: [0.5, 2] } },
+    });
+    RegisteredCommitments.add(emmaWalk, emmaPark, liamStill, noraPark);
+
+    // NQTR knows which activities each room has, and when. Here they also have a place.
+    const toPark = new ScrollActivity("to_park", () => goTo("park", "right"), {
+        scroll: { x: LEVEL_WIDTH.street - 12, width: 12 },
+    });
+    const toStreet = new ScrollActivity("to_street", () => goTo("street", "left"), {
+        scroll: { x: 0, width: 12 },
+    });
+    const readSign = new ScrollActivity(
+        "read_sign",
+        () => talk("Sign", "The park is at the end of the street."),
+        { scroll: { x: 112, trigger: "interact" } },
+    );
+    RegisteredActivities.add(toPark, toStreet, readSign);
 
     const world = new MapBaseModel("world", { name: "World" });
     const town = new LocationBaseModel("town", world, { name: "Town" });
     RegisteredMaps.add(world);
     RegisteredLocations.add(town);
     RegisteredRooms.add(
-        new RoomBaseModel("street", town, { name: "Street", routine: [emmaWalk, liamStill] }),
-        new RoomBaseModel("park", town, { name: "Park", routine: [emmaPark] }),
+        new RoomBaseModel("street", town, { name: "Street", routine: [emmaWalk, liamStill], activities: [toPark, readSign] }),
+        new RoomBaseModel("park", town, { name: "Park", routine: [emmaPark, noraPark], activities: [toStreet] }),
     );
 
     // Walking beyond the right side of the street leads to the left side of the park.
@@ -72,6 +101,7 @@ export function registerWorld() {
         new ScrollCharacter("mc", { x: 60 }),
         new ScrollCharacter("emma", { movement: { id: "walk", speed: 45 } }),
         new ScrollCharacter("liam"),
+        new ScrollCharacter("nora", { movement: { id: "walk", speed: 35 } }),
     );
 }
 
