@@ -116,19 +116,19 @@ describe("movement", () => {
         expect(handler).toHaveBeenCalledExactlyOnceWith({ characterId: "mc", from: 50, to: 52 });
     });
 
-    test("the keyboard uses only left and right", () => {
-        const press = (type: string, code: string) =>
-            window.dispatchEvent(new KeyboardEvent(type, { code }));
-        const release = movement.bindKeyboard("mc");
-        press("keydown", "ArrowUp");
-        run(0.1);
-        expect(state("mc")?.isMoving).toBe(false);
-        press("keydown", "KeyD");
+    test("the controls and the marker", async () => {
+        const controls = movement.createControls("mc");
+        controls.press("right");
         run(0.1);
         expect(state("mc")?.x).toBeCloseTo(60);
-        release();
+        controls.dispose();
         run(0.1);
         expect(state("mc")?.isMoving).toBe(false);
+        const marker = { x: 0, y: 150, visible: false };
+        const walk = movement.moveTo("mc", 100, { marker });
+        expect(marker).toEqual({ x: 100, y: 150, visible: true });
+        await settle(walk);
+        expect(marker.visible).toBe(false);
     });
 
     test("solid characters block each other", () => {
@@ -221,4 +221,62 @@ test("the image keeps its height on the ground", async () => {
     expect([sprite.x, sprite.y, sprite.visible]).toEqual([60, 150, true]);
     scrolloria.characters.removeFromMap("mc");
     expect(people.children).toHaveLength(0);
+});
+
+describe("NPCs", () => {
+    test("approach, interact, and then the route continues", async () => {
+        await expect(settle(movement.approach("mc", "emma"))).resolves.toEqual({
+            status: "reached",
+        });
+        const target = scrolloria.interaction.start();
+        expect(target).toMatchObject({ kind: "character", characterId: "emma" });
+        run(1);
+        const x = state("emma")?.x;
+        expect(state("emma")).toMatchObject({ isInteracting: true, facing: "left" });
+        expect(scrolloria.characters.getAt(x ?? 0)).toEqual(["emma"]);
+        run(1);
+        expect(state("emma")?.x).toBe(x);
+        scrolloria.interaction.end("emma");
+        run(1);
+        expect(state("emma")?.x).not.toBe(x);
+    });
+
+    test("a companion follows the player into the other room", async () => {
+        scrolloria.behavior.follow("emma", "mc", { betweenRooms: true });
+        run(4);
+        expect(Math.abs((state("emma")?.x ?? 0) - 50)).toBeLessThan(40);
+        const onEnter = vi.fn();
+        await expect(scrolloria.changeRoom("park", { x: 200, onEnter })).resolves.toBe(true);
+        expect(onEnter).toHaveBeenCalledOnce();
+        run(0.1);
+        expect(state("mc")?.x).toBe(200);
+        expect(state("emma")).toMatchObject({ roomId: "park", isPresent: true });
+        expect(Math.abs((state("emma")?.x ?? 0) - 200)).toBeLessThan(40);
+        scrolloria.behavior.stop("emma");
+        run(0.1);
+        expect(state("emma")?.roomId).toBe("street");
+    });
+
+    test("wander stays in its area", () => {
+        const home = state("emma")?.x ?? 0;
+        scrolloria.behavior.wander("emma", { radius: 40, pause: [0, 0.1] });
+        let farthest = 0;
+        for (let i = 0; i < 500; i++) {
+            run(0.02);
+            farthest = Math.max(farthest, Math.abs((state("emma")?.x ?? 0) - home));
+        }
+        expect(farthest).toBeGreaterThan(10);
+        expect(farthest).toBeLessThanOrEqual(56);
+    });
+
+    test("an activity in the level", async () => {
+        const entered = vi.fn();
+        const remove = addMovementHandler({
+            event: "activityEntered",
+            handler: ({ activity }) => entered(activity.id),
+        });
+        await settle(movement.moveTo("mc", 140));
+        remove();
+        expect(entered).toHaveBeenCalledExactlyOnceWith("shop");
+    });
 });

@@ -17,20 +17,13 @@ export interface LevelData {
 export type LevelSource = LevelData | (() => LevelData | Promise<LevelData>);
 
 /** The preferred size of the cells used to look for a path. */
-const CELL_WIDTH = 16;
+export const CELL_WIDTH = 16;
 
 /** The levels are maps with only one row: everyone has the same vertical position. */
 const ROW_Y = 0.5;
 export const at = (x: number): Position => ({ x, y: ROW_Y, unit: "pixel" });
 
-const widths = new Map<string, number>();
-
-export function widthOf(roomId: string | undefined) {
-    return roomId === undefined ? undefined : widths.get(roomId);
-}
-
-function toMap(roomId: string, { width, walls = [], entrances = {} }: LevelData): RoomMapData {
-    widths.set(roomId, width);
+function toMap({ width, walls = [], entrances = {} }: LevelData): RoomMapData {
     const columns = Math.max(1, Math.round(width / CELL_WIDTH));
     return {
         columns,
@@ -60,9 +53,7 @@ export const levels = {
     register(roomId: RoomIdType, source: LevelSource): void {
         rpgoria.maps.register(
             roomId,
-            typeof source === "function"
-                ? async () => toMap(roomId, await source())
-                : toMap(roomId, source),
+            typeof source === "function" ? async () => toMap(await source()) : toMap(source),
         );
     },
 };

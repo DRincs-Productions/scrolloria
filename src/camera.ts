@@ -1,33 +1,11 @@
-import { navigator } from "@drincs/nqtr/handlers";
-import { createExportableElement, Game } from "@drincs/pixi-vn";
-import type { GameState, GameStepStateData } from "@drincs/pixi-vn";
-import { canvas } from "@drincs/pixi-vn/canvas";
 import type { Container } from "@drincs/pixi-vn/canvas";
 import type { CharacterIdType } from "@drincs/pixi-vn/characters";
-import { type OnCharacterRemove, removeCharacterView, rpgoria } from "@drincs/rpgoria";
-import { widthOf } from "./levels";
-
-export interface ScrolloriaGameState {
-    x: number;
-    target?: string;
-    /** The parallax of each layer. */
-    parallax: { [layerId: string]: number };
-}
-
-declare module "@drincs/pixi-vn" {
-    interface GameState {
-        /** The Scrolloria game state (the camera). */
-        scrolloria?: ScrolloriaGameState;
-    }
-    interface GameStepStateData {
-        /** The Scrolloria game state of the step, rewound when the player goes back. */
-        scrolloria?: ScrolloriaGameState;
-    }
-}
-
-const emptyState = (): ScrolloriaGameState => ({ x: 0, parallax: {} });
-let state = emptyState();
-let player: string | undefined;
+import {
+    type OnCharacterRemove,
+    removeCharacterView,
+    camera as rpgCamera,
+    rpgoria,
+} from "@drincs/rpgoria";
 
 export interface LayerOptions {
     /**
@@ -47,6 +25,12 @@ export interface LayerOptions {
      * @default it removes the direct children with its `characterId`
      */
     onCharacterRemove?: OnCharacterRemove;
+    /**
+     * If `false`, the content is not saved, and loading a save doesn't touch it: for the temporary
+     * things, like the marker of a destination. Not for `type: "characters"`.
+     * @default true
+     */
+    saved?: boolean;
 }
 
 export const layers = {
@@ -56,86 +40,48 @@ export const layers = {
      * @throws {PixiError} if the id is already used by another layer.
      */
     create(id: string, options: LayerOptions = {}): Container<any> {
-        const { parallax = 1, type, onCharacterRemove = removeCharacterView } = options;
-        const layer = rpgoria.layers.create(
+        const { parallax, type, saved, onCharacterRemove = removeCharacterView } = options;
+        return rpgoria.layers.create(
             id,
-            type === "characters" ? { type, sortMode: "none", onCharacterRemove } : {},
+            type === "characters"
+                ? { type, sortMode: "none", parallax, onCharacterRemove }
+                : { parallax, saved },
         );
-        state.parallax[id] = parallax;
-        updateCamera();
-        return layer;
     },
 };
 
 export const camera = {
     /** The left side of the visible area, in pixels. Setting it stops following the character. */
     get x(): number {
-        return state.x;
+        return rpgCamera.x;
     },
     set x(value: number) {
-        state.target = undefined;
-        state.x = value;
-        updateCamera();
+        rpgCamera.x = value;
+    },
+    /** How much the layers are enlarged, from the top left corner. @default 1 */
+    get zoom(): number {
+        return rpgCamera.zoom;
+    },
+    set zoom(value: number) {
+        rpgCamera.zoom = value;
     },
     /** The character kept in the center of the screen. */
     get target(): CharacterIdType | undefined {
-        return state.target as CharacterIdType | undefined;
+        return rpgCamera.target;
     },
     /**
-     * Keep a character in the center of the screen, without going beyond the limits of the level.
-     * At the beginning the camera follows the player.
+     * Keep a character in the center of the screen, without going beyond the limits of the level. A
+     * level smaller than the screen is centered. At the beginning the camera follows the player.
      */
     follow(characterId: CharacterIdType): void {
-        state.target = characterId;
-        updateCamera();
+        rpgCamera.follow(characterId);
+    },
+    /** The point of the level under a point of the canvas: it turns a click into a destination. */
+    toLevel(x: number): number {
+        return rpgCamera.toMap({ x, y: 0 }).x;
+    },
+    /** The point of the canvas where a point of the level is drawn. */
+    toScreen(x: number): number {
+        return rpgCamera.toScreen({ x, y: 0 }).x;
     },
 };
-
-export function initCamera(playerId: string | undefined) {
-    player = playerId;
-    state.target = playerId;
-    updateCamera();
-}
-
-export function updateCamera() {
-    if (!canvas.isInitialized) {
-        return;
-    }
-    const x =
-        state.target === undefined
-            ? state.x
-            : rpgoria.characters.getState(state.target as CharacterIdType)?.position?.x;
-    if (x !== undefined) {
-        const { width: screen } = canvas;
-        const left = state.target === undefined ? x : x - screen / 2;
-        const width = widthOf(navigator.currentRoomId);
-        state.x =
-            width === undefined ? left : Math.max(0, Math.min(left, Math.max(0, width - screen)));
-    }
-    for (const [id, parallax] of Object.entries(state.parallax)) {
-        const layer = canvas.layers.get(id);
-        if (layer) {
-            // Whole pixels, or the pixel art would flicker.
-            layer.x = -Math.round(state.x * parallax);
-        }
-    }
-}
-
-const onExport = (data: GameState | GameStepStateData) => {
-    data.scrolloria = createExportableElement(state);
-};
-const onRestore = (data: GameState | GameStepStateData) => {
-    state = data.scrolloria
-        ? createExportableElement(data.scrolloria)
-        : { ...emptyState(), target: player, parallax: state.parallax };
-};
-Game.addOnExportGameState(onExport);
-Game.addOnExportGameStepState(onExport);
-Game.addOnRestoreGameState(onRestore);
-Game.addOnRestoreGameStepState(onRestore);
-Game.addOnRestoreGameState(updateCamera, { timing: "after" });
-Game.addOnRestoreGameStepState(updateCamera, { timing: "after" });
-Game.addOnClear(() => {
-    // The layers are emptied, but they still exist.
-    state = { ...emptyState(), target: player, parallax: state.parallax };
-});

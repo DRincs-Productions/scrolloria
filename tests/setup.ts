@@ -1,4 +1,5 @@
 import {
+    RegisteredActivities,
     LocationBaseModel,
     MapBaseModel,
     RegisteredCommitments,
@@ -8,7 +9,7 @@ import {
     RoomBaseModel,
 } from "@drincs/nqtr";
 import { CharacterBaseModel, Game, RegisteredCharacters } from "@drincs/pixi-vn";
-import { ScrollCommitment } from "../src";
+import { ScrollActivity, ScrollCommitment } from "../src";
 
 Game.init();
 
@@ -27,7 +28,13 @@ const emmaPark = new ScrollCommitment("emma_park", "emma", {
     scroll: { spawn: 10, x: 60, facing: "left" },
 });
 RegisteredCommitments.add(emmaWalk, emmaPark);
+const shop = new ScrollActivity("shop", () => {}, { scroll: { x: 120, width: 10 } });
+RegisteredActivities.add(shop);
 RegisteredRooms.add(
-    new RoomBaseModel("street", town, { name: "street", routine: [emmaWalk] }),
+    new RoomBaseModel("street", town, {
+        name: "street",
+        routine: [emmaWalk],
+        activities: [shop],
+    }),
     new RoomBaseModel("park", town, { name: "park", routine: [emmaPark] }),
 );

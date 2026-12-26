@@ -1,9 +1,9 @@
 import type { CharacterIdType } from "@drincs/pixi-vn/characters";
-import { canvas, UPDATE_PRIORITY } from "@drincs/pixi-vn/canvas";
 import { type MovementModel, rpgoria } from "@drincs/rpgoria";
-import { initCamera, layers, updateCamera } from "./camera";
+import { layers } from "./camera";
 import { characters } from "./characters";
 import { levels } from "./levels";
+import { behavior, changeRoom, interaction } from "./npc";
 
 export interface ScrolloriaOptions {
     /**
@@ -43,26 +43,21 @@ export const scrolloria = {
         await rpgoria.init({
             player,
             routine,
+            camera: { axis: "x" },
             movement: { solidCharacters: false, ...movement, mode: "free" },
         });
-        if (canvas.isInitialized) {
-            const { ticker } = canvas.app;
-            ticker.remove(updateCamera);
-            if (movement.updateMode !== "manual") {
-                // After the movement of the same frame.
-                ticker.add(updateCamera, undefined, UPDATE_PRIORITY.LOW);
-            }
-        }
-        initCamera(player);
     },
     levels,
     layers,
     characters,
     /** The routes of the NPCs. */
     routine: rpgoria.routine,
+    behavior,
+    interaction,
+    changeRoom,
 };
 
-export { camera, type LayerOptions, type ScrolloriaGameState } from "./camera";
+export { camera, type LayerOptions } from "./camera";
 export {
     RegisteredScrollCharacters,
     ScrollCharacter,
@@ -80,16 +75,29 @@ export {
 } from "./events";
 export type { LevelData, LevelSource } from "./levels";
 export {
-    type KeyboardOptions,
+    type ApproachOptions,
+    type Controls,
+    type ControlsOptions,
     movement,
+    type MoveToOptions,
     type TeleportDestination,
     type TeleportOptions,
     type TeleportResult,
 } from "./movement";
+export {
+    type ChangeRoomOptions,
+    type FollowOptions,
+    type InteractionOptions,
+    ScrollActivity,
+    type ScrollActivityPlacement,
+    type WanderArea,
+    type WanderOptions,
+} from "./npc";
 export { ScrollCharacterSprite, type ScrollCharacterSpriteOptions } from "./ScrollCharacterSprite";
 export type * from "./types";
 export type {
     EncounterDecision,
+    InteractionTarget,
     MovementModel,
     MoveToCancelReason,
     MoveToResult,

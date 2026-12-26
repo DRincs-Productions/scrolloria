@@ -1,3 +1,4 @@
+import type { ActivityInterface } from "@drincs/nqtr";
 import type { CharacterIdType } from "@drincs/pixi-vn/characters";
 import {
     addMovementHandler as addRpgHandler,
@@ -28,6 +29,16 @@ export interface ScrollEvents {
         readonly to: number;
         readonly roomId: string | undefined;
     };
+    /**
+     * The player enters the area of an NQTR activity with `trigger: "enter"`. Scrolloria doesn't run
+     * the activity: call `activity.run(props)`.
+     */
+    activityEntered: BaseEvent & { readonly activity: ActivityInterface; readonly roomId: string };
+    /**
+     * A character reaches the one it is following. It is emitted again only after it has been far
+     * from it.
+     */
+    targetReached: BaseEvent & { readonly targetId: CharacterIdType };
     /** Emitted when `moveTo` ends by itself, not when it is cancelled. */
     moveToCompleted: BaseEvent & { readonly target: number; readonly result: MoveToResult };
     /** A character walks past another one. Emitted once per contact. */
@@ -62,7 +73,9 @@ function flatten(event: object): object {
             .filter(([key]) => key !== "fromCell" && key !== "toCell")
             .map(([key, value]) => [
                 key,
-                typeof value === "object" && value !== null && "x" in value ? value.x : value,
+                key !== "activity" && typeof value === "object" && value !== null && "x" in value
+                    ? value.x
+                    : value,
             ]),
     );
 }

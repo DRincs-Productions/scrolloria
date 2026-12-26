@@ -9,6 +9,7 @@ import {
     rpgoria,
 } from "@drincs/rpgoria";
 import { at } from "./levels";
+import { toCells, type WanderArea } from "./npc";
 import type { ScrollDirection, ScrollMovement } from "./types";
 
 export interface ScrollCharacterProps {
@@ -96,6 +97,8 @@ export interface ScrollCharacterState {
     readonly movementId: string | null;
     readonly isTeleporting: boolean;
     readonly isLocked: boolean;
+    /** `true` between `scrolloria.interaction.start` and `scrolloria.interaction.end`. */
+    readonly isInteracting: boolean;
 }
 
 export const characters = {
@@ -109,6 +112,10 @@ export const characters = {
     get current(): readonly ScrollCharacter[] {
         return rpgoria.characters
             .current as readonly CharacterMapElement[] as readonly ScrollCharacter[];
+    },
+    /** The characters in a point of the current room (e.g. those under the pointer). */
+    getAt(x: number): CharacterIdType[] {
+        return rpgoria.characters.getAt(at(x));
     },
     /** A copy of the current state of a character, or `undefined` if it is not registered. */
     getState(characterId: CharacterIdType): ScrollCharacterState | undefined {
@@ -125,6 +132,7 @@ export const characters = {
                 movementId: state.movementId,
                 isTeleporting: state.isTeleporting,
                 isLocked: state.isLocked,
+                isInteracting: state.isInteracting,
             })
         );
     },
@@ -153,6 +161,8 @@ export interface ScrollPlacement extends ScrollRoutePoint {
     path?: ScrollRoutePoint[];
     /** Start again after the last point of the {@link path}. */
     loop?: boolean;
+    /** Walk around freely after the end of the route, until the activity ends. */
+    wander?: boolean | WanderArea;
     /** The direction to face at the end of the route. */
     facing?: ScrollDirection;
     /** @default the `movement` of the character */
@@ -187,6 +197,7 @@ export class ScrollCommitment extends RpgCommitment {
                 spawn: scroll.spawn === undefined ? undefined : at(scroll.spawn),
                 path: scroll.path?.map(toPoint),
                 loop: scroll.loop,
+                wander: typeof scroll.wander === "object" ? toCells(scroll.wander) : scroll.wander,
                 facing: scroll.facing,
                 movement: scroll.movement,
             },
