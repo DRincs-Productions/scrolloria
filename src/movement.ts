@@ -1,16 +1,17 @@
 import type { ActiveScheduling } from "@drincs/nqtr";
 import type { RoomIdType } from "@drincs/nqtr/registries";
 import type { CharacterIdType } from "@drincs/pixi-vn/characters";
-import { type MoveToResult, movement as rpg, type TeleportStatus } from "@drincs/rpgoria";
+import { type MoveToResult, movement as rpg, rpgoria, type TeleportStatus } from "@drincs/rpgoria";
 import { at } from "./levels";
-import type { MovementOptions, ScrollDirection, ScrollMovement } from "./types";
+import { enterFacing } from "./npc";
+import type { MovementOptions, ScrollFacing, ScrollMovement } from "./types";
 
 export interface TeleportDestination {
     x: number;
     /** @default the current room of the character */
     roomId?: RoomIdType;
     /** @default the current one */
-    facing?: ScrollDirection;
+    facing?: ScrollFacing;
 }
 
 export interface TeleportOptions {
@@ -39,9 +40,12 @@ export interface ControlsOptions {
 
 /** Turns the buttons of any device (keyboard, gamepad, touch) into the movement of a character. */
 export interface Controls {
-    /** A direction starts to be held. Left and right together cancel each other. */
-    press(direction: ScrollDirection): void;
-    release(direction: ScrollDirection): void;
+    /**
+     * A direction starts to be held. Left and right together cancel each other. Up and down only
+     * turn the character, when it is not walking.
+     */
+    press(direction: ScrollFacing): void;
+    release(direction: ScrollFacing): void;
     /** Use the `runMovement`, or go back to walking. */
     setRunning(isRunning: boolean): void;
     /** Release everything, e.g. when the page loses the focus. */
@@ -80,18 +84,84 @@ const horizontal = (marker: { x: number; visible: boolean }) => ({
     },
 });
 
+/** Stop, and look up or down. */
+function turn(characterId: CharacterIdType, direction: "up" | "down") {
+    // As any other direction, but there is no space to walk there.
+    rpg.setDirection(characterId, direction);
+    rpg.setDirection(characterId, "stop");
+    const state = rpgoria.characters.getState(characterId);
+    if (state?.isPresent && !state.isLocked && !state.isTeleporting) {
+        enterFacing(characterId, direction);
+    }
+}
+
+function createControls(characterId: CharacterIdType, options?: ControlsOptions): Controls {
+    const walk = rpg.createControls(characterId, options);
+    /** From the first to the last pressed. */
+    const held = new Set<ScrollFacing>();
+    let isDisposed = false;
+    const isWalking = () => held.has("left") !== held.has("right");
+    /** When the character doesn't walk, the last of up and down decides where it looks. */
+    const look = () => {
+        const direction = [...held].reverse().find((item) => item === "up" || item === "down");
+        if (direction && !isWalking()) {
+            turn(characterId, direction as "up" | "down");
+        }
+    };
+    const result: Controls = {
+        press(direction) {
+            if (isDisposed || held.has(direction)) {
+                return;
+            }
+            held.add(direction);
+            if (direction === "left" || direction === "right") {
+                walk.press(direction);
+            } else {
+                look();
+            }
+        },
+        release(direction) {
+            const wasWalking = isWalking();
+            held.delete(direction);
+            if (direction === "left" || direction === "right") {
+                walk.release(direction);
+                if (wasWalking) {
+                    look();
+                }
+            }
+        },
+        setRunning: walk.setRunning,
+        releaseAll() {
+            held.clear();
+            walk.releaseAll();
+        },
+        dispose() {
+            held.clear();
+            isDisposed = true;
+            walk.dispose();
+        },
+    };
+    return result;
+}
+
 /** Move the characters. A new command replaces the previous one of the same character. */
 export const movement = {
     /**
      * Walk in a direction until the next command. It is ignored while the character is locked or is
      * teleporting.
-     * @param direction `"stop"` stops the character, but not a `moveTo`.
+     * @param direction `"up"` and `"down"` turn the character, which stops: if the player is in front
+     * of a door (see `ScrollActivity`), `activityEntered` is emitted. `"stop"` stops the character,
+     * but not a `moveTo`.
      */
     setDirection(
         characterId: CharacterIdType,
-        direction: ScrollDirection | "stop",
+        direction: ScrollFacing | "stop",
         options?: MovementOptions,
     ): void {
+        if (direction === "up" || direction === "down") {
+            turn(characterId, direction);
+            return;
+        }
         rpg.setDirection(characterId, direction, options);
     },
     /**
@@ -137,7 +207,7 @@ export const movement = {
         return { status, x: position?.x, roomId: result.roomId };
     },
     /** Turn a character without moving it. It is ignored while the character is moving. */
-    face(characterId: CharacterIdType, direction: ScrollDirection): void {
+    face(characterId: CharacterIdType, direction: ScrollFacing): void {
         rpg.face(characterId, direction);
     },
     /** Prevent a character, or all the registered ones, from moving (e.g. during a dialogue). */
@@ -153,7 +223,7 @@ export const movement = {
      * character starts again after an unlock or a teleport.
      */
     createControls(characterId: CharacterIdType, options?: ControlsOptions): Controls {
-        return rpg.createControls(characterId, options);
+        return createControls(characterId, options);
     },
     /**
      * Advance the simulation. Only with `updateMode: "manual"`.

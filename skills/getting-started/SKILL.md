@@ -31,7 +31,7 @@ people.addChild(new ScrollCharacterSprite({ characterId: "mc", defaultSpriteshee
 
 - Every room where someone walks needs a level.
 - The sprites are direct children of a layer with `type: "characters"`.
-- Animations: `walk_left`, `walk_right`, `idle_left`, `idle_right`. With only `walk` and `idle`, the images must face
+- Animations: `walk_left`, `walk_right`, `idle_left`, `idle_right`, and `idle_up`, `idle_down` to look there. With only `walk` and `idle`, the images must face
   right and are mirrored.
 - Definitions and event handlers are not saved: register them before loading a save too.
 
@@ -44,7 +44,7 @@ controls.release("left"); // on keyup
 controls.setRunning(true);
 controls.releaseAll(); // on blur
 
-movement.setDirection("mc", "left"); // "right", "stop"
+movement.setDirection("mc", "left"); // "right", "stop"; "up" and "down" only turn the character
 const { status } = await movement.moveTo("emma", 400); // reached, reached_nearest, unreachable, cancelled
 await movement.approach("mc", "emma"); // near her, even if she walks
 await movement.teleport("mc", { x: 40, roomId: "park" });
@@ -69,6 +69,9 @@ new ScrollCommitment("emma_walk", "emma", {
 Register it in `RegisteredCommitments` and in the `routine` of its room. A command of the game suspends the route:
 resume it with `scrolloria.routine.continue(id)`.
 
+Each point of the route can have `wait` (seconds) and `facing` (`"left"`, `"right"`, `"up"`, `"down"`): the NPC turns
+without moving, e.g. to look at a shop window.
+
 `wander: true`, or `{ radius, pause }` with the radius in pixels, in `scroll`: at the end of the route the NPC walks
 around freely.
 
@@ -91,6 +94,17 @@ new ScrollActivity("to_park", () => scrolloria.changeRoom("park", { onLeave: fad
     scroll: { x: 1268, width: 12 }, // trigger: "interact" for a sign
 });
 addMovementHandler({ event: "activityEntered", handler: ({ activity }) => void activity.run(props) });
+```
+
+A door behind the characters: `trigger: "up"`. `activityEntered` is emitted when the player presses up in front of it, and
+`interaction.start()` finds it too. For the way out of a building use `trigger: "down"`.
+
+```ts
+new ScrollActivity(
+    "enter_house",
+    () => scrolloria.changeRoom("house", { leaveFacing: "up", facing: "up", onLeave: fadeOut, onEnter: fadeIn }),
+    { scroll: { x: 294, width: 24, trigger: "up" } },
+);
 ```
 
 ## Camera

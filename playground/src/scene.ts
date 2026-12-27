@@ -6,7 +6,7 @@ import {
     scrolloria,
 } from "@drincs/scrolloria";
 import { bindKeyboard, bindPointer, bindWheel } from "./input";
-import { CHARACTERS, LEVEL_WIDTH } from "./world";
+import { CHARACTERS, DOOR, LEVEL_WIDTH } from "./world";
 
 /** The height of the ground the characters walk on. */
 const FLOOR = 160;
@@ -39,6 +39,8 @@ export async function createScene() {
     for (let x = 0; x < street; x += 64) {
         ground.addChild(await image("ground", x, 180));
     }
+    ground.addChild(await image("house", DOOR.street - 56, FLOOR - 6, "street"));
+    ground.addChild(await image("house-inside", 0, 180, "house"));
     for (const x of [140, 164, 500, 900]) {
         ground.addChild(await image("crate", x, FLOOR - 6, "street"));
     }
@@ -56,6 +58,13 @@ export async function createScene() {
     markers.addChild(marker);
     await marker.load();
 
+    // In the house there is no door: a triangle shows the way out.
+    const exit = new ImageSprite({ anchor: { x: 0.5, y: 0 }, visible: false }, "exit");
+    exit.label = "exit";
+    exit.x = DOOR.house;
+    markers.addChild(exit);
+    await exit.load();
+
     const people = scrolloria.layers.create("people", { type: "characters" });
     // The player is the last one, in front of the others.
     for (const characterId of [...CHARACTERS].reverse()) {
@@ -69,6 +78,12 @@ export async function createScene() {
 function showRoom() {
     for (const child of canvas.layers.get("ground")?.children ?? []) {
         child.visible = child.label === "ground" || child.label === navigator.currentRoomId;
+    }
+    const exit = canvas.layers.get("markers")?.getChildByLabel("exit");
+    if (exit) {
+        exit.visible = navigator.currentRoomId === "house";
+        // Up and down, once per second.
+        exit.y = FLOOR + 5 + 3 * Math.sin((performance.now() / 1000) * 2 * Math.PI);
     }
 }
 
@@ -100,7 +115,8 @@ export function advanceTime(hours: number) {
     timeTracker.increaseTime(hours);
 }
 
-const SAVE_KEY = "scrolloria-playground";
+// The old saves do not have the house.
+const SAVE_KEY = "scrolloria-playground-2";
 export async function save() {
     localStorage.setItem(SAVE_KEY, JSON.stringify(await Game.exportGameState()));
 }

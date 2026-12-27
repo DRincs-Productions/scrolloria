@@ -9,7 +9,7 @@ import {
     RoomBaseModel,
 } from "@drincs/nqtr";
 import { CharacterBaseModel, Game, RegisteredCharacters } from "@drincs/pixi-vn";
-import { ScrollActivity, ScrollCommitment } from "../src";
+import { ScrollActivity, ScrollCommitment, scrolloria } from "../src";
 
 Game.init();
 
@@ -21,7 +21,7 @@ RegisteredLocations.add(town);
 
 const emmaWalk = new ScrollCommitment("emma_walk", "emma", {
     timeSlot: { from: 8, to: 12 },
-    scroll: { x: 200, path: [{ x: 300, wait: 1 }], loop: true },
+    scroll: { x: 200, path: [{ x: 300, wait: 1, facing: "up" }], loop: true },
 });
 const emmaPark = new ScrollCommitment("emma_park", "emma", {
     timeSlot: { from: 12, to: 20 },
@@ -29,12 +29,17 @@ const emmaPark = new ScrollCommitment("emma_park", "emma", {
 });
 RegisteredCommitments.add(emmaWalk, emmaPark);
 const shop = new ScrollActivity("shop", () => {}, { scroll: { x: 120, width: 10 } });
-RegisteredActivities.add(shop);
+const door = new ScrollActivity(
+    "door",
+    () => scrolloria.changeRoom("park", { leaveFacing: "up", facing: "down" }),
+    { scroll: { x: 400, width: 20, trigger: "up" } },
+);
+RegisteredActivities.add(shop, door);
 RegisteredRooms.add(
     new RoomBaseModel("street", town, {
         name: "street",
         routine: [emmaWalk],
-        activities: [shop],
+        activities: [shop, door],
     }),
     new RoomBaseModel("park", town, { name: "park", routine: [emmaPark] }),
 );

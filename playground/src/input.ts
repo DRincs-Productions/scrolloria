@@ -1,15 +1,20 @@
 import { canvas } from "@drincs/pixi-vn";
 import type { ImageSprite } from "@drincs/pixi-vn";
-import { camera, movement, type ScrollDirection, scrolloria } from "@drincs/scrolloria";
+import { camera, movement, type ScrollFacing, scrolloria } from "@drincs/scrolloria";
 import { closeDialogue, talk } from "./dialogue";
 
 /* The buttons belong to the game: Scrolloria only receives what the player wants to do. */
 
-const DIRECTIONS: Record<string, ScrollDirection> = {
+const DIRECTIONS: Record<string, ScrollFacing> = {
     ArrowLeft: "left",
     KeyA: "left",
     ArrowRight: "right",
     KeyD: "right",
+    // Up and down turn the character, and open the doors.
+    ArrowUp: "up",
+    KeyW: "up",
+    ArrowDown: "down",
+    KeyS: "down",
 };
 
 /** The action button: talk to the character in front, or use the object. */
@@ -49,10 +54,12 @@ export function bindKeyboard() {
             controls.press(direction);
         } else if (event.key === "Shift") {
             controls.setRunning(true);
-        } else if (event.code === "Space" && !event.repeat) {
+        } else if (event.code === "Space" || event.key === "Enter") {
             // Otherwise it would press the last button clicked in the panel.
             event.preventDefault();
-            void act();
+            if (!event.repeat) {
+                void act();
+            }
         }
     });
     window.addEventListener("keyup", (event) => {

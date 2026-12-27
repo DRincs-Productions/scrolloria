@@ -21,3 +21,24 @@ export function goTo(roomId: RoomIdType, side: "left" | "right") {
         onEnter: () => slide("0", end),
     });
 }
+
+function fade(from: number, to: number) {
+    const curtain = document.getElementById("curtain") as HTMLElement;
+    return curtain.animate(
+        [
+            { opacity: from, transform: "none" },
+            { opacity: to, transform: "none" },
+        ],
+        { duration: 250, fill: "forwards" },
+    ).finished;
+}
+
+/** The character turns to the door, and keeps that direction in the new room. */
+export function goThroughDoor(roomId: RoomIdType, direction: "up" | "down") {
+    return scrolloria.changeRoom(roomId, {
+        leaveFacing: direction,
+        facing: direction,
+        onLeave: () => fade(0, 1),
+        onEnter: () => fade(1, 0),
+    });
+}

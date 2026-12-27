@@ -1,5 +1,7 @@
 import {
     ActivityBaseModel,
+    navigator,
+    RegisteredRooms,
     type ActivityInterface,
     type ActivityProps,
     type OnRunEvent,
@@ -8,7 +10,7 @@ import type { RoomIdType } from "@drincs/nqtr/registries";
 import type { CharacterIdType } from "@drincs/pixi-vn/characters";
 import { type InteractionTarget, rpgoria } from "@drincs/rpgoria";
 import { at, CELL_WIDTH } from "./levels";
-import type { ScrollDirection } from "./types";
+import type { ScrollFacing } from "./types";
 
 /* Behaviors */
 
@@ -76,6 +78,45 @@ export interface InteractionOptions {
     reach?: number;
 }
 
+/** What is under a door is far from it: the character must be exactly in front. */
+function isReachable(characterId: CharacterIdType | undefined, target: InteractionTarget) {
+    if (target.kind !== "activity") {
+        return true;
+    }
+    const { scroll } = target.activity as Partial<ScrollActivity>;
+    return (
+        (scroll?.trigger !== "up" && scroll?.trigger !== "down") || isInside(characterId, scroll)
+    );
+}
+
+let player: CharacterIdType | undefined;
+export function setPlayer(characterId: CharacterIdType | undefined) {
+    player = characterId;
+}
+
+function isInside(
+    characterId: CharacterIdType | undefined,
+    { x, width = DEFAULT_WIDTH }: ScrollActivityPlacement,
+) {
+    const position = characterId && rpgoria.characters.getState(characterId)?.position;
+    return !!position && position.x >= x && position.x < x + width;
+}
+
+/** The player has just turned up or down: if there is a door there, it wants to use it. */
+export function enterFacing(characterId: CharacterIdType, direction: "up" | "down") {
+    const roomId = navigator.currentRoomId;
+    if (characterId !== player || !roomId) {
+        return;
+    }
+    for (const activity of RegisteredRooms.get(roomId)?.activities ?? []) {
+        const { scroll } = activity as Partial<ScrollActivity>;
+        if (scroll?.trigger === direction && isInside(characterId, scroll)) {
+            rpgoria.interaction.enter(activity.id);
+            return;
+        }
+    }
+}
+
 /**
  * The interaction between the player and what it has in front. Call it from your button: Scrolloria
  * only stops the NPC and turns it, everything else is up to your game.
@@ -83,20 +124,22 @@ export interface InteractionOptions {
 export const interaction = {
     /** What a character (the player, if omitted) has in front, without doing anything. */
     find(
-        characterId?: CharacterIdType,
+        characterId: CharacterIdType | undefined = player,
         { reach = 16 }: InteractionOptions = {},
     ): InteractionTarget | undefined {
-        return rpgoria.interaction.find(characterId, { reach });
+        const filter = (target: InteractionTarget) => isReachable(characterId, target);
+        return rpgoria.interaction.find(characterId, { reach, filter });
     },
     /**
      * As `find`, but an NPC also stops and turns towards the character. It stays still until `end`,
      * even if the game is saved and loaded.
      */
     start(
-        characterId?: CharacterIdType,
+        characterId: CharacterIdType | undefined = player,
         { reach = 16 }: InteractionOptions = {},
     ): InteractionTarget | undefined {
-        return rpgoria.interaction.start(characterId, { reach });
+        const filter = (target: InteractionTarget) => isReachable(characterId, target);
+        return rpgoria.interaction.start(characterId, { reach, filter });
     },
     /** Stop an NPC and turn it towards a character (the player, if omitted), wherever they are. */
     hold(npcId: CharacterIdType, characterId?: CharacterIdType): void {
@@ -108,6 +151,8 @@ export const interaction = {
     },
 };
 
+const DEFAULT_WIDTH = 16;
+
 /** Where an activity is, and how it starts. */
 export interface ScrollActivityPlacement {
     /** The left side of the area, in pixels. */
@@ -117,9 +162,12 @@ export interface ScrollActivityPlacement {
     /**
      * - `"enter"`: when the player walks into the area, `activityEntered` is emitted.
      * - `"interact"`: it is found by `scrolloria.interaction` when the player is near it.
+     * - `"up"`, `"down"`: a door behind the characters, or an exit towards the screen. When the
+     *   player turns in that direction inside the area, `activityEntered` is emitted. It is also
+     *   found by `scrolloria.interaction`, but only inside the area.
      * @default "enter"
      */
-    trigger?: "enter" | "interact";
+    trigger?: "enter" | "interact" | "up" | "down";
 }
 
 /**
@@ -129,6 +177,7 @@ export interface ScrollActivityPlacement {
 export class ScrollActivity extends ActivityBaseModel {
     /** Read by RPGoria. */
     readonly rpg: object;
+    readonly scroll: ScrollActivityPlacement;
 
     constructor(
         id: string,
@@ -136,8 +185,16 @@ export class ScrollActivity extends ActivityBaseModel {
         { scroll, ...props }: ActivityProps & { scroll: ScrollActivityPlacement },
     ) {
         super(id, onRun, props);
-        const { x, width = 16, trigger } = scroll;
-        this.rpg = { x, y: 0, width, height: 1, unit: "pixel", trigger };
+        const { x, width = DEFAULT_WIDTH, trigger = "enter" } = scroll;
+        this.scroll = scroll;
+        this.rpg = {
+            x,
+            y: 0,
+            width,
+            height: 1,
+            unit: "pixel",
+            trigger: trigger === "enter" ? "enter" : "interact",
+        };
     }
 }
 
@@ -147,7 +204,12 @@ export interface ChangeRoomOptions {
     /** Where the player appears. @default the entrance of the level */
     x?: number;
     /** @default the current one */
-    facing?: ScrollDirection;
+    facing?: ScrollFacing;
+    /**
+     * The direction to face before leaving, e.g. `"up"` towards a door.
+     * @default the current one
+     */
+    leaveFacing?: ScrollFacing;
     /** Hide the old room, e.g. with a fade out. The room changes when the promise ends. */
     onLeave?: () => unknown;
     /**

@@ -3,7 +3,7 @@ import { type MovementModel, rpgoria } from "@drincs/rpgoria";
 import { layers } from "./camera";
 import { characters } from "./characters";
 import { levels } from "./levels";
-import { behavior, changeRoom, interaction } from "./npc";
+import { behavior, changeRoom, interaction, setPlayer } from "./npc";
 
 export interface ScrolloriaOptions {
     /**
@@ -55,6 +55,7 @@ export const scrolloria = {
         routine,
         camera = {},
     }: ScrolloriaOptions = {}): Promise<void> {
+        setPlayer(player);
         await rpgoria.init({
             player,
             routine,

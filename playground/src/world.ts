@@ -18,11 +18,14 @@ import {
     scrolloria,
 } from "@drincs/scrolloria";
 import { talk } from "./dialogue";
-import { goTo } from "./transitions";
+import { goThroughDoor, goTo } from "./transitions";
 
 export const CHARACTERS = ["mc", "emma", "liam", "nora"];
-export const IMAGES = ["sky", "hills-far", "hills-near", "ground", "crate", "tree", "sign", "marker"];
-export const LEVEL_WIDTH = { street: 1280, park: 640 };
+export const IMAGES = ["sky", "hills-far", "hills-near", "ground", "crate", "tree", "sign", "marker", "house", "house-inside", "exit"];
+export const LEVEL_WIDTH = { street: 1280, park: 640, house: 400 };
+/** The middle of the door in the street, and of the way out in the house. */
+export const DOOR = { street: 306, house: 60 };
+const DOOR_WIDTH = 24;
 
 /** What exists in the game: it must be registered before loading a save. */
 export function registerWorld() {
@@ -44,7 +47,14 @@ export function registerWorld() {
     const emmaWalk = new ScrollCommitment("emma_walk", "emma", {
         timeSlot: { from: 8, to: 12 },
         onRun: () => talk("Emma", "At 12 I go to the park."),
-        scroll: { x: 240, path: [{ x: 620, wait: 2 }], loop: true },
+        // She looks at the window of the house, then towards us, without moving.
+        scroll: {
+            x: 272,
+            wait: 3,
+            facing: "up",
+            path: [{ x: 620, wait: 2, facing: "down" }],
+            loop: true,
+        },
     });
     const emmaPark = new ScrollCommitment("emma_park", "emma", {
         timeSlot: { from: 12, to: 20 },
@@ -76,25 +86,37 @@ export function registerWorld() {
         () => talk("Sign", "The park is at the end of the street."),
         { scroll: { x: 112, trigger: "interact" } },
     );
-    RegisteredActivities.add(toPark, toStreet, readSign);
+    // The doors are used by looking at them, or with the action button.
+    const enterHouse = new ScrollActivity("enter_house", () => goThroughDoor("house", "up"), {
+        scroll: { x: DOOR.street - DOOR_WIDTH / 2, width: DOOR_WIDTH, trigger: "up" },
+    });
+    const leaveHouse = new ScrollActivity("leave_house", () => goThroughDoor("street", "down"), {
+        scroll: { x: DOOR.house - DOOR_WIDTH / 2, width: DOOR_WIDTH, trigger: "down" },
+    });
+    RegisteredActivities.add(toPark, toStreet, readSign, enterHouse, leaveHouse);
 
     const world = new MapBaseModel("world", { name: "World" });
     const town = new LocationBaseModel("town", world, { name: "Town" });
     RegisteredMaps.add(world);
     RegisteredLocations.add(town);
     RegisteredRooms.add(
-        new RoomBaseModel("street", town, { name: "Street", routine: [emmaWalk, liamStill], activities: [toPark, readSign] }),
+        new RoomBaseModel("street", town, { name: "Street", routine: [emmaWalk, liamStill], activities: [toPark, readSign, enterHouse] }),
         new RoomBaseModel("park", town, { name: "Park", routine: [emmaPark, noraPark], activities: [toStreet] }),
+        new RoomBaseModel("house", town, { name: "House", activities: [leaveHouse] }),
     );
 
     // Walking beyond the right side of the street leads to the left side of the park.
     scrolloria.levels.register("street", {
         width: LEVEL_WIDTH.street,
-        entrances: { default: 60, park: LEVEL_WIDTH.street - 40 },
+        entrances: { default: 60, park: LEVEL_WIDTH.street - 40, house: DOOR.street },
     });
     scrolloria.levels.register("park", {
         width: LEVEL_WIDTH.park,
         entrances: { default: 40 },
+    });
+    scrolloria.levels.register("house", {
+        width: LEVEL_WIDTH.house,
+        entrances: { default: DOOR.house },
     });
 
     RegisteredScrollCharacters.add(

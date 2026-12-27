@@ -5,7 +5,7 @@ import {
     type EncounterDecision,
     type MoveToResult,
 } from "@drincs/rpgoria";
-import type { ScrollDirection } from "./types";
+import type { ScrollDirection, ScrollFacing } from "./types";
 
 interface BaseEvent {
     readonly characterId: CharacterIdType;
@@ -16,7 +16,7 @@ export interface ScrollEvents {
     movementEnd: BaseEvent & { readonly position: number };
     /** Emitted at each update while the character moves. */
     positionChanged: BaseEvent & { readonly from: number; readonly to: number };
-    facingChanged: BaseEvent & { readonly from: ScrollDirection; readonly to: ScrollDirection };
+    facingChanged: BaseEvent & { readonly from: ScrollFacing; readonly to: ScrollFacing };
     /** Emitted once until the character moves again, or is blocked by something else. */
     movementBlocked: BaseEvent & {
         readonly by: "map" | "character";
@@ -30,8 +30,9 @@ export interface ScrollEvents {
         readonly roomId: string | undefined;
     };
     /**
-     * The player enters the area of an NQTR activity with `trigger: "enter"`. Scrolloria doesn't run
-     * the activity: call `activity.run(props)`.
+     * The player enters the area of an NQTR activity with `trigger: "enter"`, or turns up or down in
+     * front of one with `trigger: "up"` or `"down"`. Scrolloria doesn't run the activity: call
+     * `activity.run(props)`.
      */
     activityEntered: BaseEvent & { readonly activity: ActivityInterface; readonly roomId: string };
     /**

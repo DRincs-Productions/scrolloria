@@ -149,6 +149,97 @@ describe("movement", () => {
     });
 });
 
+describe("looking up and down", () => {
+    test("the character turns without moving", () => {
+        const blocked = vi.fn();
+        const remove = addMovementHandler({ event: "movementBlocked", handler: blocked });
+        movement.setDirection("mc", "up");
+        expect(state("mc")).toMatchObject({ x: 50, facing: "up", isMoving: false });
+        run(1);
+        expect(state("mc")).toMatchObject({ x: 50, facing: "up", isMoving: false });
+        movement.setDirection("mc", "right");
+        run(0.1);
+        movement.setDirection("mc", "down");
+        run(1);
+        remove();
+        expect(state("mc")).toMatchObject({ x: 60, facing: "down", isMoving: false });
+        expect(blocked).not.toHaveBeenCalled();
+    });
+
+    test("the controls: walking comes first, at full speed", () => {
+        const controls = movement.createControls("mc");
+        controls.press("up");
+        controls.press("right");
+        run(0.5);
+        expect(state("mc")?.x).toBeCloseTo(100);
+        expect(state("mc")?.facing).toBe("right");
+        controls.press("down");
+        run(0.1);
+        expect(state("mc")).toMatchObject({ facing: "right", isMoving: true });
+        controls.release("down");
+        controls.release("right");
+        run(0.1);
+        expect(state("mc")).toMatchObject({ facing: "up", isMoving: false });
+        controls.release("up");
+        run(0.1);
+        expect(state("mc")?.facing).toBe("up");
+        controls.dispose();
+        controls.press("down");
+        expect(state("mc")?.facing).toBe("up");
+    });
+
+    test("an NPC turns in a point of its route, then continues", () => {
+        run(1.5);
+        expect(state("emma")).toMatchObject({ x: 300, facing: "up", isMoving: false });
+        run(1);
+        expect(state("emma")).toMatchObject({ facing: "left", isMoving: true });
+    });
+
+    test("a door opens by looking up in front of it, or with the action button", async () => {
+        const entered = vi.fn();
+        const remove = addMovementHandler({
+            event: "activityEntered",
+            handler: ({ activity }) => entered(activity.id),
+        });
+        movement.setDirection("mc", "up");
+        movement.setDirection("emma", "up");
+        await movement.teleport("mc", { x: 390 });
+        movement.setDirection("mc", "up");
+        expect(scrolloria.interaction.find()).toBeUndefined();
+        await movement.teleport("mc", { x: 410 });
+        movement.setDirection("mc", "down");
+        movement.lock("mc");
+        movement.setDirection("mc", "up");
+        movement.unlock("mc");
+        expect(entered).not.toHaveBeenCalled();
+        const target = scrolloria.interaction.find();
+        expect(target).toMatchObject({ kind: "activity", activity: { id: "door" } });
+        movement.setDirection("mc", "up");
+        movement.setDirection("mc", "up");
+        remove();
+        expect(entered.mock.calls).toEqual([["door"], ["door"]]);
+    });
+
+    test("the character turns to the door before leaving, even if it was walking", async () => {
+        await movement.teleport("mc", { x: 402 });
+        movement.setDirection("mc", "right");
+        run(0.04);
+        let leaving: unknown;
+        const change = scrolloria.changeRoom("park", {
+            leaveFacing: "up",
+            facing: "down",
+            onLeave: () => {
+                run(0.1);
+                leaving = state("mc");
+            },
+        });
+        await change;
+        run(0.1);
+        expect(leaving).toMatchObject({ roomId: "street", x: 406, facing: "up", isMoving: false });
+        expect(state("mc")).toMatchObject({ roomId: "park", x: 20, facing: "down" });
+    });
+});
+
 describe("rooms and routines", () => {
     test("an NPC follows its route, then goes to the other room", async () => {
         expect(state("emma")).toMatchObject({ roomId: "street", x: 200 });

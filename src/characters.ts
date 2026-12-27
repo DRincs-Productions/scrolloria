@@ -10,7 +10,7 @@ import {
 } from "@drincs/rpgoria";
 import { at } from "./levels";
 import { toCells, type WanderArea } from "./npc";
-import type { ScrollDirection, ScrollMovement } from "./types";
+import type { ScrollFacing, ScrollMovement } from "./types";
 
 export interface ScrollCharacterProps {
     /**
@@ -19,7 +19,7 @@ export interface ScrollCharacterProps {
      */
     x?: number;
     /** @default "right" */
-    facing?: ScrollDirection;
+    facing?: ScrollFacing;
     /**
      * The width of the body in pixels, whatever the size of the image.
      * @default 16
@@ -91,7 +91,7 @@ export interface ScrollCharacterState {
     readonly isPresent: boolean;
     /** The position in pixels, or `undefined` if the character is not in the current room. */
     readonly x: number | undefined;
-    readonly facing: ScrollDirection;
+    readonly facing: ScrollFacing;
     readonly isMoving: boolean;
     /** The id of the movement in use, or `null` when the character is still. */
     readonly movementId: string | null;
@@ -127,7 +127,7 @@ export const characters = {
                 roomId: state.roomId,
                 isPresent: state.isPresent,
                 x: state.position?.x,
-                facing: state.facing as ScrollDirection,
+                facing: state.facing,
                 isMoving: state.isMoving,
                 movementId: state.movementId,
                 isTeleporting: state.isTeleporting,
@@ -146,6 +146,11 @@ export interface ScrollRoutePoint {
     x: number;
     /** How many seconds the character stays here. */
     wait?: number;
+    /**
+     * The direction to face here, e.g. `"up"` to look at a shop window while waiting.
+     * @default the direction of the walk
+     */
+    facing?: ScrollFacing;
     /** Called when the character gets here in the current room, not while the room is not visible. */
     onReach?: (characterId: CharacterIdType) => void;
 }
@@ -163,13 +168,21 @@ export interface ScrollPlacement extends ScrollRoutePoint {
     loop?: boolean;
     /** Walk around freely after the end of the route, until the activity ends. */
     wander?: boolean | WanderArea;
-    /** The direction to face at the end of the route. */
-    facing?: ScrollDirection;
+    /**
+     * The direction to face at the end of the route or, if there is a {@link path}, also in the
+     * first point.
+     */
+    facing?: ScrollFacing;
     /** @default the `movement` of the character */
     movement?: ScrollMovement;
 }
 
-const toPoint = ({ x, wait, onReach }: ScrollRoutePoint) => ({ ...at(x), wait, onReach });
+const toPoint = ({ x, wait, facing, onReach }: ScrollRoutePoint) => ({
+    ...at(x),
+    wait,
+    facing,
+    onReach,
+});
 
 /**
  * A NQTR commitment that also says where the character is inside the level.
