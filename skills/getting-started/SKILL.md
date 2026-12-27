@@ -99,6 +99,17 @@ It follows the player inside the limits of the level. `camera.follow(id)` change
 stops following. Position in the level of a click: `camera.toLevel(event.getLocalPosition(stage).x)`.
 `scrolloria.characters.getAt(x)` says who is there.
 
+Zoom: `camera.zoomBy(factor)` and `camera.zoomTo(value)` are smooth, `camera.zoom = value` is immediate. The limits are
+`camera: { minZoom, maxZoom }` in `scrolloria.init` (default 1 and 4). The bottom of the canvas stays still, so draw the
+ground there. The library listens to no input: connect the wheel in the game.
+
+```ts
+element.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    camera.zoomBy(1.2 ** (-event.deltaY / 100));
+}, { passive: false });
+```
+
 ## Events
 
 `addMovementHandler({ event, actor, characterId, once, handler })`, with `positionChanged` (`from` and `to` are

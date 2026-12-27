@@ -58,12 +58,35 @@ export const camera = {
     set x(value: number) {
         rpgCamera.x = value;
     },
-    /** How much the layers are enlarged, from the top left corner. @default 1 */
+    /**
+     * How much the layers are enlarged, inside the limits set in `scrolloria.init`. The bottom of
+     * the screen stays where it is, so the ground is always visible. Setting it has an immediate
+     * effect: for a smooth one use `zoomTo` or `zoomBy`.
+     * @default 1
+     */
     get zoom(): number {
         return rpgCamera.zoom;
     },
     set zoom(value: number) {
         rpgCamera.zoom = value;
+    },
+    /** Reach a zoom smoothly. Calling it again, also before the end, changes the value to reach. */
+    zoomTo(value: number): void {
+        rpgCamera.zoomTo(value);
+    },
+    /**
+     * Multiply the zoom smoothly: more than 1 enlarges, less than 1 reduces. Close calls add up, so
+     * it can be connected to the wheel of the mouse, to a pinch or to two buttons.
+     * @example
+     * ```ts
+     * element.addEventListener("wheel", (event) => {
+     *     event.preventDefault();
+     *     camera.zoomBy(event.deltaY < 0 ? 1.2 : 1 / 1.2);
+     * }, { passive: false });
+     * ```
+     */
+    zoomBy(factor: number): void {
+        rpgCamera.zoomBy(factor);
     },
     /** The character kept in the center of the screen. */
     get target(): CharacterIdType | undefined {

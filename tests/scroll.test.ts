@@ -197,6 +197,27 @@ describe("camera", () => {
         expect(people.x).toBe(-680);
     });
 
+    test("the zoom keeps the ground on the screen, inside its limits", async () => {
+        const hills = scrolloria.layers.create("hills", { parallax: 0.5 });
+        const people = scrolloria.layers.create("people", { type: "characters" });
+        await movement.teleport("mc", { x: 400 });
+        camera.zoomBy(2);
+        run(1);
+        expect([camera.zoom, camera.x]).toEqual([2, 320]);
+        // The bottom of both layers, 180, is still at the bottom of the screen.
+        expect([people.y + 180 * 2, hills.y + 180 * 2]).toEqual([180, 180]);
+        // What is in the center of the screen doesn't move: 400 for the people, 280 for the hills.
+        expect([people.x + 400 * 2, hills.x + 280 * 2]).toEqual([160, 160]);
+        expect(camera.toLevel(160)).toBe(400);
+        camera.zoomBy(100);
+        run(1);
+        expect(camera.zoom).toBe(4);
+        camera.zoomTo(0.1);
+        run(1);
+        expect(camera.zoom).toBe(1);
+        expect([people.x, people.y, hills.x, hills.y]).toEqual([-240, 0, -120, 0]);
+    });
+
     test("it is saved", async () => {
         scrolloria.layers.create("hills", { parallax: 0.5 });
         camera.x = 100;

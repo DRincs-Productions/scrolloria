@@ -67,6 +67,23 @@ export function bindKeyboard() {
     window.addEventListener("blur", controls.releaseAll);
 }
 
+/** The wheel of the mouse, or two fingers on a touchpad, over the game. */
+export function bindWheel() {
+    const game = document.getElementById("game") as HTMLElement;
+    game.addEventListener(
+        "wheel",
+        (event) => {
+            // Otherwise the page would scroll, or zoom with Ctrl.
+            event.preventDefault();
+            // Some browsers count the lines, not the pixels.
+            const pixels = event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 33 : 1);
+            // A notch is about 100 pixels: 1.2 times larger or smaller.
+            camera.zoomBy(1.2 ** (-pixels / 100));
+        },
+        { passive: false },
+    );
+}
+
 /** Click on the ground to go there, on a character to talk to it. */
 export function bindPointer() {
     const { stage } = canvas.app;

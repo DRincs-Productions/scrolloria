@@ -34,16 +34,31 @@ export interface ScrolloriaOptions {
          */
         secondsPerTimeUnit?: number;
     };
+    camera?: {
+        /**
+         * The smallest value of `camera.zoom`. Below 1 the scene is smaller than the screen, so the
+         * images must be larger than it.
+         * @default 1
+         */
+        minZoom?: number;
+        /** The largest value of `camera.zoom`. @default 4 */
+        maxZoom?: number;
+    };
 }
 
 /** The entry point of Scrolloria. To move the characters, use `movement`. */
 export const scrolloria = {
     /** Configure Scrolloria. Call it after `Game.init`. */
-    async init({ player, movement = {}, routine }: ScrolloriaOptions = {}): Promise<void> {
+    async init({
+        player,
+        movement = {},
+        routine,
+        camera = {},
+    }: ScrolloriaOptions = {}): Promise<void> {
         await rpgoria.init({
             player,
             routine,
-            camera: { axis: "x" },
+            camera: { axis: "x", minZoom: camera.minZoom ?? 1, maxZoom: camera.maxZoom ?? 4 },
             movement: { solidCharacters: false, ...movement, mode: "free" },
         });
     },

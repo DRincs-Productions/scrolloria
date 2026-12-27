@@ -33,7 +33,7 @@ export default function App({ subscribe }: Props) {
             <h1>Scrolloria playground</h1>
             <p>
                 Arrows or A and D to walk, Shift to run, Space to talk. Click to go somewhere, or on
-                a character to talk to it.
+                a character to talk to it. Mouse wheel to zoom.
             </p>
             <p>Walk beyond the right side of the street to reach the park.</p>
 
@@ -68,7 +68,9 @@ export default function App({ subscribe }: Props) {
                 </tbody>
             </table>
 
-            <h2>Camera: {Math.round(camera.x)}</h2>
+            <h2>
+                Camera: {Math.round(camera.x)}, zoom {camera.zoom.toFixed(1)}
+            </h2>
             {CHARACTERS.map((id) => (
                 <button
                     key={id}
@@ -79,6 +81,10 @@ export default function App({ subscribe }: Props) {
                     Follow {id}
                 </button>
             ))}
+
+            <button type="button" onClick={() => camera.zoomTo(1)}>
+                Reset zoom
+            </button>
 
             <h2>Teleport to the other room</h2>
             {CHARACTERS.map((id) => (

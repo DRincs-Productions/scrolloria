@@ -7,7 +7,7 @@ Move the player and the NPCs left and right, in the side-scrolling games made wi
 - NPCs that follow the NQTR **routines**, or that follow someone and wander.
 - **Interaction** with the NPCs and with the NQTR activities placed in the level.
 - Room changes with your own effects.
-- A **camera** that follows a character, with **parallax** layers.
+- A **camera** that follows a character, with smooth zoom and **parallax** layers.
 - Everything is in the Pixi’VN **saves**.
 
 There is no jump: the characters always walk on the ground.

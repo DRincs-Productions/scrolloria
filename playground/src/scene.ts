@@ -5,7 +5,7 @@ import {
     ScrollCharacterSprite,
     scrolloria,
 } from "@drincs/scrolloria";
-import { bindKeyboard, bindPointer } from "./input";
+import { bindKeyboard, bindPointer, bindWheel } from "./input";
 import { CHARACTERS, LEVEL_WIDTH } from "./world";
 
 /** The height of the ground the characters walk on. */
@@ -93,6 +93,7 @@ export function startGame(log: (message: string) => void) {
 
     bindKeyboard();
     bindPointer();
+    bindWheel();
 }
 
 export function advanceTime(hours: number) {

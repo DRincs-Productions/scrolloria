@@ -1,5 +1,6 @@
 import { navigator, timeTracker } from "@drincs/nqtr";
 import { Game } from "@drincs/pixi-vn";
+import PIXI from "@drincs/pixi-vn/pixi.js";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { createScene, startGame } from "./scene";
@@ -19,6 +20,8 @@ const subscribe = (listener: (message: string) => void) => {
     };
 };
 
+// Pixel art: sharp also when the camera zooms.
+PIXI.TextureSource.defaultOptions.scaleMode = "nearest";
 await Game.init(game, {
     width: 320,
     height: 180,
