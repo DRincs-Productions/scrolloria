@@ -25,27 +25,21 @@ export interface LayerOptions {
      * @default it removes the direct children with its `characterId`
      */
     onCharacterRemove?: OnCharacterRemove;
-    /**
-     * If `false`, the content is not saved, and loading a save doesn't touch it: for the temporary
-     * things, like the marker of a destination. Not for `type: "characters"`.
-     * @default true
-     */
-    saved?: boolean;
 }
 
 export const layers = {
     /**
-     * Create a layer that scrolls with the camera, above the existing ones. Its content is saved, so
-     * it must be made of Pixi'VN components.
+     * Create a layer that scrolls with the camera, above the existing ones. The layers belong
+     * to the game: they are not saved, and loading a save doesn't touch them.
      * @throws {PixiError} if the id is already used by another layer.
      */
     create(id: string, options: LayerOptions = {}): Container<any> {
-        const { parallax, type, saved, onCharacterRemove = removeCharacterView } = options;
+        const { parallax, type, onCharacterRemove = removeCharacterView } = options;
         return rpgoria.layers.create(
             id,
             type === "characters"
                 ? { type, sortMode: "none", parallax, onCharacterRemove }
-                : { parallax, saved },
+                : { parallax },
         );
     },
 };

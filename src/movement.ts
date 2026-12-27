@@ -56,7 +56,7 @@ export interface Controls {
 
 export interface MoveToOptions extends MovementOptions {
     /**
-     * Shows where the character is going: add it, hidden, to a layer created with `saved: false`.
+     * Shows where the character is going: add it, hidden, to a layer.
      * It is moved horizontally, shown during the movement and hidden at the end.
      */
     marker?: { x: number; visible: boolean };

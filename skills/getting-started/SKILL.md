@@ -33,7 +33,8 @@ people.addChild(new ScrollCharacterSprite({ characterId: "mc", defaultSpriteshee
 - The sprites are direct children of a layer with `type: "characters"`.
 - Animations: `walk_left`, `walk_right`, `idle_left`, `idle_right`, and `idle_up`, `idle_down` to look there. With only `walk` and `idle`, the images must face
   right and are mirrored.
-- Definitions and event handlers are not saved: register them before loading a save too.
+- The saves contain the characters and the camera, never the layers, the levels, the definitions or the event handlers:
+  create and register them when the game starts, before loading a save.
 
 ## Movement
 
@@ -53,7 +54,7 @@ movement.unlock();
 ```
 
 The library has no key bindings: the game listens to the keyboard, the gamepad or the touch.
-`moveTo(id, x, { marker })` shows a component at the destination: add it, hidden, to a layer with `saved: false`.
+`moveTo(id, x, { marker })` shows a component at the destination: add it, hidden, to a layer.
 
 Characters pass through each other, unless both are `solid`.
 

@@ -50,8 +50,8 @@ export async function createScene() {
 
     ground.addChild(await image("sign", 112, FLOOR - 4, "street"));
 
-    // The destination of the clicks. It is temporary, so it is not saved.
-    const markers = scrolloria.layers.create("markers", { saved: false });
+    // The destination of the clicks.
+    const markers = scrolloria.layers.create("markers");
     const marker = new ImageSprite({ anchor: { x: 0.5, y: 0.5 }, visible: false }, "marker");
     marker.label = "destination";
     marker.y = FLOOR;
@@ -115,8 +115,7 @@ export function advanceTime(hours: number) {
     timeTracker.increaseTime(hours);
 }
 
-// The old saves do not have the house.
-const SAVE_KEY = "scrolloria-playground-2";
+const SAVE_KEY = "scrolloria-playground";
 export async function save() {
     localStorage.setItem(SAVE_KEY, JSON.stringify(await Game.exportGameState()));
 }
